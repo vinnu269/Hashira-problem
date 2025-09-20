@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Shamir's Secret Sharing Solver</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .result {
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #e8f4f8;
+            border-left: 4px solid #3498db;
+            border-radius: 4px;
+        }
+        .success {
+            color: #27ae60;
+            font-weight: bold;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Shamir's Secret Sharing Solver</h1>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function solveShamir() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="result">Calculating secrets...</div>';
+            
+            try {
+                // Test Case 1
+                const testCase1 = {
+                    "keys": {"n": 4, "k": 3},
+                    "1": {"base": "10", "value": "4"},
+                    "2": {"base": "2", "value": "111"},
+                    "3": {"base": "10", "value": "12"},
+                    "6": {"base": "4", "value": "213"}
+                };
+                
+                // Test Case 2
+                const testCase2 = {
+                    "keys": {"n": 10, "k": 7},
+                    "1": {"base": "7", "value": "420020006424065463"},
+                    "2": {"base": "7", "value": "10511630252064643035"},
+                    "3": {"base": "2", "value": "101010101001100101011100000001000111010010111101100100010"},
+                    "4": {"base": "8", "value": "31261003022226126015"},
+                    "5": {"base": "7", "value": "2564201006101516132035"},
+                    "6": {"base": "15", "value": "a3c97ed550c69484"},
+                    "7": {"base": "13", "value": "134b08c8739552a734"},
+                    "8": {"base": "10", "value": "23600283241050447333"},
+                    "9": {"base": "9", "value": "375870320616068547135"},
+                    "10": {"base": "6", "value": "30140555423010311322515333"}
+                };
+                
+                const secret1 = calculateSecret(testCase1);
+                const secret2 = calculateSecret(testCase2);
+                
+                resultsDiv.innerHTML = `
+                    <div class="result">
+                        <h3>Test Case 1 Result:</h3>
+                        <p>Secret (constant term): <span class="success">${secret1}</span></p>
+                    </div>
+                    <div class="result">
+                        <h3>Test Case 2 Result:</h3>
+                        <p>Secret (constant term): <span class="success">${secret2}</span></p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="result" style="color: red;">Error: ${error.message}</div>`;
+            }
+        }
+        
+        function calculateSecret(data) {
+            const k = data.keys.k;
+            const points = [];
+            
+            // Extract and decode points
+            for (const key in data) {
+                if (key !== "keys") {
+                    const x = BigInt(key);
+                    const base = parseInt(data[key].base);
+                    const value = data[key].value;
+                    const y = convertBaseToDecimal(value, base);
+                    points.push({x, y});
+                }
+            }
+            
+            // Use first k points for interpolation
+            const selectedPoints = points.slice(0, k);
+            
+            // Lagrange interpolation to find f(0)
+            let secret = 0n;
+            
+            for (let i = 0; i < k; i++) {
+                let numerator = 1n;
+                let denominator = 1n;
+                
+                for (let j = 0; j < k; j++) {
+                    if (i !== j) {
+                        numerator *= -selectedPoints[j].x;
+                        denominator *= selectedPoints[i].x - selectedPoints[j].x;
+                    }
+                }
+                
+                secret += selectedPoints[i].y * numerator / denominator;
+            }
+            
+            return secret.toString();
+        }
+        
+        function convertBaseToDecimal(value, base) {
+            if (base === 10) return BigInt(value);
+            
+            let decimal = 0n;
+            const baseBigInt = BigInt(base);
+            
+            for (let i = 0; i < value.length; i++) {
+                let digit = value[i].toLowerCase();
+                let digitValue;
+                
+                if (digit >= 'a' && digit <= 'z') {
+                    digitValue = BigInt(10 + (digit.charCodeAt(0) - 'a'.charCodeAt(0)));
+                } else {
+                    digitValue = BigInt(parseInt(digit, 10));
+                }
+                
+                decimal = decimal * baseBigInt + digitValue;
+            }
+            
+            return decimal;
+        }
+        
+        // Run when page loads
+        window.onload = solveShamir;
+    </script>
+</body>
+</html>
